@@ -1,0 +1,8 @@
+.aws-sam/
+samconfig.toml
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.venv/
+venv/
