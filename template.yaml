@@ -1,0 +1,66 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: DistilBERT vs VADER news sentiment API
+
+Parameters:
+  NewsApiToken:
+    Type: String
+    NoEcho: true
+    Description: API token for TheNewsAPI
+  HuggingFaceToken:
+    Type: String
+    NoEcho: true
+    Description: Hugging Face access token used for hosted inference
+  HuggingFaceModelId:
+    Type: String
+    Default: amohan78/distilbert_sentiment_model
+    Description: Hugging Face model repository ID
+
+Resources:
+  SentimentApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+        ExposeHeaders:
+          - X-Resolved-Mode
+          - X-Resolved-Country
+
+  NewsSentimentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: distilbert-vs-vader-news-sentiment
+      CodeUri: .
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.13
+      Architectures:
+        - x86_64
+      MemorySize: 512
+      Timeout: 60
+      Environment:
+        Variables:
+          NEWS_API_TOKEN: !Ref NewsApiToken
+          HF_TOKEN: !Ref HuggingFaceToken
+          HF_MODEL_ID: !Ref HuggingFaceModelId
+      Events:
+        SentimentRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SentimentApi
+            Path: /sentiment
+            Method: ANY
+
+Outputs:
+  ApiUrl:
+    Description: Public HTTP API endpoint for the frontend
+    Value: !Sub "https://${SentimentApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/sentiment"
+  LambdaFunctionName:
+    Description: Lambda function created in the active AWS account
+    Value: !Ref NewsSentimentFunction
